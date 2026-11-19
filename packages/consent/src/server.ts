@@ -1,0 +1,120 @@
+import { LOCALES } from "@repo/i18n";
+import { cookies } from "next/headers";
+import {
+  CATEGORY_PURPOSE,
+  CONSENT_COOKIE,
+  OPTIONAL_CATEGORIES,
+  consentFromCookieHeader,
+  hasConsentIn,
+  isUuid,
+  type ConsentCategory,
+  type ConsentPurpose,
+  type ConsentState,
+  type OptionalCategory,
+} from "./model";
+
+export { consentFromCookieHeader, hasConsentIn };
+export type { ConsentCategory, ConsentPurpose, ConsentState };
+
+// One row of the future `consents` table (ADR-008, append-only). Giving and
+// withdrawing a consent are the same kind of row. No IP address, no User-Agent.
+export interface ConsentRecord {
+  visitor_id: string;
+  purpose: ConsentPurpose;
+  granted: boolean;
+  source: "banner";
+  locale: string;
+  site: string;
+  // The banner text version the decision was made on.
+  text_version: string | null;
+}
+
+// Where decisions go. There is no table yet (the database package is another
+// work package); a site passes a store when there is one. Without it the
+// handler answers 204 and writes nothing: the visitor's choice still holds,
+// because it lives in the cookie.
+export interface ConsentStore {
+  record(records: readonly ConsentRecord[]): Promise<void>;
+}
+
+const MAX_BODY_CHARS = 4_000;
+
+function reply(status: number, body?: Record<string, unknown>): Response {
+  const headers = { "Cache-Control": "no-store" };
+  if (status === 204) return new Response(null, { status, headers });
+  return Response.json(body ?? {}, { status, headers });
+}
+
+function isOptionalCategory(value: string): value is OptionalCategory {
+  return (OPTIONAL_CATEGORIES as readonly string[]).includes(value);
+}
+
+// Route handler for POST /api/consent:
+//   export const POST = createConsentHandler({ site: "site01", store });
+// Body: { visitor_id, locale, text_version?, decisions: { analytics: boolean, ... } }
+export function createConsentHandler(options: { site: string; store?: ConsentStore }) {
+  return async function POST(request: Request): Promise<Response> {
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
+
+    let input: unknown;
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return reply(400, { status: "bad_request" });
+    }
+    if (typeof input !== "object" || input === null || Array.isArray(input)) return reply(400, { status: "bad_request" });
+    const body = input as Record<string, unknown>;
+
+    const decisions = body.decisions;
+    if (typeof decisions !== "object" || decisions === null || Array.isArray(decisions)) {
+      return reply(400, { status: "bad_request" });
+    }
+    const textVersion = body.text_version ?? null;
+    if (
+      !isUuid(body.visitor_id) ||
+      typeof body.locale !== "string" ||
+      !LOCALES.some((l) => l.code === body.locale) ||
+      (textVersion !== null && (typeof textVersion !== "string" || textVersion.length > 64))
+    ) {
+      return reply(400, { status: "bad_request" });
+    }
+
+    const entries = Object.entries(decisions as Record<string, unknown>);
+    if (entries.length === 0 || entries.some(([, granted]) => typeof granted !== "boolean")) {
+      return reply(400, { status: "bad_request" });
+    }
+    const unknown = entries.map(([name]) => name).filter((name) => !isOptionalCategory(name));
+    if (unknown.length > 0) return reply(422, { status: "unknown_category", categories: unknown.slice(0, 5) });
+
+    if (!options.store) return reply(204);
+
+    const records: ConsentRecord[] = entries.map(([name, granted]) => ({
+      visitor_id: body.visitor_id as string,
+      purpose: CATEGORY_PURPOSE[name as OptionalCategory],
+      granted: granted as boolean,
+      source: "banner",
+      locale: body.locale as string,
+      site: options.site,
+      text_version: textVersion as string | null,
+    }));
+    try {
+      await options.store.record(records);
+    } catch {
+      return reply(503, { status: "unavailable" });
+    }
+    return reply(204);
+  };
+}
+
+// Decisions in force for the current request, or null if the visitor has not
+// chosen (or has to choose again). Reading cookies makes the page dynamic: call
+// it from route handlers and server actions, not from pages that rely on ISR.
+export function getConsent(): ConsentState | null {
+  const value = cookies().get(CONSENT_COOKIE)?.value;
+  return consentFromCookieHeader(value === undefined ? null : `${CONSENT_COOKIE}=${value}`);
+}
+
+export function hasServerConsent(category: ConsentCategory): boolean {
+  return hasConsentIn(getConsent(), category);
+}

@@ -2,13 +2,14 @@ import { isRtl, localeTag, type Lang } from "@repo/i18n";
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 import PlausibleProvider from "next-plausible";
+import { ConsentBanner, CookieSettingsButton } from "@repo/consent";
 import { SiteFooter } from "@repo/sections";
 import { FooterColumns } from "@/components/FooterColumns";
 import { Logo } from "@/components/Logo";
 import { SiteHeader } from "@/components/SiteHeader";
 import { dictionaries } from "@/lib/i18n/dictionaries";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
-import { footerClasses } from "@/lib/sections-theme";
+import { consentClasses, footerClasses } from "@/lib/sections-theme";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { DEFAULT_THEME } from "@/lib/theme/theme";
 import "@/app/globals.css";
@@ -59,6 +60,7 @@ export function RootDocument({ lang, children }: { lang: Lang; children: React.R
         />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
+        <ConsentBanner lang={lang} siteName="Path.courses" classes={consentClasses} />
         <ThemeProvider>
           <LanguageProvider lang={lang}>
             <SiteHeader />
@@ -74,6 +76,9 @@ export function RootDocument({ lang, children }: { lang: Lang; children: React.R
               columns={<FooterColumns lang={lang} />}
               copyright={`© ${new Date().getFullYear()} Path.courses. ${dictionaries[lang].footer.rights}`}
               classes={footerClasses}
+              renderCookieSettings={(label) => (
+                <CookieSettingsButton label={label} className="underline underline-offset-2 hover:text-white" />
+              )}
             />
           </LanguageProvider>
         </ThemeProvider>
