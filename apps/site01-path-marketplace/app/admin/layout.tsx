@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!gate.ok) notFound();
 
   return (
-    <RootDocument lang={DEFAULT_LANG} cyrillic>
+    <RootDocument lang={DEFAULT_LANG} cyrillic consent={false}>
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:px-8">
         <aside>
           <p className="text-xs font-semibold uppercase tracking-wide text-black/40">Catalog</p>

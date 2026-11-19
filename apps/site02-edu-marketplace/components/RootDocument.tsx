@@ -41,7 +41,16 @@ export const baseMetadata: Metadata = {
 const APPLY_SAVED_THEME = `try{var m=document.cookie.match(/(?:^|; )theme=(light|dark)/);if(m)document.documentElement.dataset.theme=m[1]}catch(e){}`;
 
 // The <html> shell shared by the two root layouts: [locale] and admin.
-export function RootDocument({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+// `consent={false}` (the admin) leaves out the cookie banner and its footer button.
+export function RootDocument({
+  lang,
+  consent = true,
+  children,
+}: {
+  lang: Lang;
+  consent?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang={localeTag(lang)}
@@ -60,7 +69,7 @@ export function RootDocument({ lang, children }: { lang: Lang; children: React.R
         />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
-        <ConsentBanner lang={lang} siteName="Path.courses" classes={consentClasses} />
+        {consent && <ConsentBanner lang={lang} siteName="Path.courses" classes={consentClasses} />}
         <ThemeProvider>
           <LanguageProvider lang={lang}>
             <SiteHeader />
@@ -76,9 +85,9 @@ export function RootDocument({ lang, children }: { lang: Lang; children: React.R
               columns={<FooterColumns lang={lang} />}
               copyright={`© ${new Date().getFullYear()} Path.courses. ${dictionaries[lang].footer.rights}`}
               classes={footerClasses}
-              renderCookieSettings={(label) => (
+              renderCookieSettings={consent ? (label) => (
                 <CookieSettingsButton label={label} className="underline underline-offset-2 hover:text-white" />
-              )}
+              ) : undefined}
             />
           </LanguageProvider>
         </ThemeProvider>

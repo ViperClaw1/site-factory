@@ -1,8 +1,10 @@
 import { LOCALES } from "@repo/i18n";
+import { isCrossSiteRequest } from "@repo/sections/server";
 import { cookies } from "next/headers";
 import {
   CATEGORY_PURPOSE,
   CONSENT_COOKIE,
+  CONSENT_TEXT_VERSION,
   OPTIONAL_CATEGORIES,
   consentFromCookieHeader,
   hasConsentIn,
@@ -25,8 +27,9 @@ export interface ConsentRecord {
   source: "banner";
   locale: string;
   site: string;
-  // The banner text version the decision was made on.
-  text_version: string | null;
+  // The banner text version the decision was made on. Set by the server, which
+  // only accepts a decision made on the version it is serving now.
+  text_version: string;
 }
 
 // Where decisions go. There is no table yet (the database package is another
@@ -51,9 +54,14 @@ function isOptionalCategory(value: string): value is OptionalCategory {
 
 // Route handler for POST /api/consent:
 //   export const POST = createConsentHandler({ site: "site01", store });
-// Body: { visitor_id, locale, text_version?, decisions: { analytics: boolean, ... } }
+// Body: { visitor_id, locale, text_version, decisions: { analytics: boolean, ... } }
+// A decision made on another text version (a tab left open across a release)
+// is refused with 409; the visitor's cookie is then out of date as well, so the
+// banner asks again on the next page.
 export function createConsentHandler(options: { site: string; store?: ConsentStore }) {
   return async function POST(request: Request): Promise<Response> {
+    if (isCrossSiteRequest(request)) return reply(403, { status: "forbidden" });
+
     const raw = await request.text();
     if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
 
@@ -70,12 +78,12 @@ export function createConsentHandler(options: { site: string; store?: ConsentSto
     if (typeof decisions !== "object" || decisions === null || Array.isArray(decisions)) {
       return reply(400, { status: "bad_request" });
     }
-    const textVersion = body.text_version ?? null;
     if (
       !isUuid(body.visitor_id) ||
       typeof body.locale !== "string" ||
       !LOCALES.some((l) => l.code === body.locale) ||
-      (textVersion !== null && (typeof textVersion !== "string" || textVersion.length > 64))
+      typeof body.text_version !== "string" ||
+      body.text_version.length > 64
     ) {
       return reply(400, { status: "bad_request" });
     }
@@ -87,6 +95,8 @@ export function createConsentHandler(options: { site: string; store?: ConsentSto
     const unknown = entries.map(([name]) => name).filter((name) => !isOptionalCategory(name));
     if (unknown.length > 0) return reply(422, { status: "unknown_category", categories: unknown.slice(0, 5) });
 
+    if (body.text_version !== CONSENT_TEXT_VERSION) return reply(409, { status: "stale_version" });
+
     if (!options.store) return reply(204);
 
     const records: ConsentRecord[] = entries.map(([name, granted]) => ({
@@ -96,7 +106,7 @@ export function createConsentHandler(options: { site: string; store?: ConsentSto
       source: "banner",
       locale: body.locale as string,
       site: options.site,
-      text_version: textVersion as string | null,
+      text_version: CONSENT_TEXT_VERSION,
     }));
     try {
       await options.store.record(records);

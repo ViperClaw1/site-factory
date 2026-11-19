@@ -76,11 +76,13 @@ interface RootDocumentProps {
   lang: Lang;
   // The admin stays in English but shows catalog text in any language.
   cyrillic?: boolean;
+  // The cookie banner and its footer button; the admin turns them off.
+  consent?: boolean;
   children: React.ReactNode;
 }
 
 // The <html> shell shared by the two root layouts: [locale] and admin.
-export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootDocumentProps) {
+export function RootDocument({ lang, cyrillic = lang === "ru", consent = true, children }: RootDocumentProps) {
   const fonts = [body.variable, heading.variable];
   if (cyrillic) fonts.push(bodyCyrillic.variable, headingCyrillic.variable);
 
@@ -102,7 +104,7 @@ export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootD
         )}
       </head>
       <body className="flex min-h-screen flex-col">
-        <ConsentBanner lang={lang} siteName="Path Kids" classes={consentClasses} />
+        {consent && <ConsentBanner lang={lang} siteName="Path Kids" classes={consentClasses} />}
         <NavBar />
         <main className="flex-1">{children}</main>
         <SiteFooter
@@ -125,9 +127,9 @@ export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootD
           columns={<FooterColumns lang={lang} />}
           copyright={fill(dictionaries[lang]["footer.rights"], { year: new Date().getFullYear() })}
           classes={footerClasses}
-          renderCookieSettings={(label) => (
+          renderCookieSettings={consent ? (label) => (
             <CookieSettingsButton label={label} className="underline underline-offset-2 hover:text-pink" />
-          )}
+          ) : undefined}
         />
       </body>
     </html>
