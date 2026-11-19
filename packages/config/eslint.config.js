@@ -32,6 +32,7 @@ module.exports = [
         { type: "ui", pattern: "packages/ui/*" },
         { type: "lib", pattern: "packages/lib/*" },
         { type: "i18n", pattern: "packages/i18n/*" },
+        { type: "sections", pattern: "packages/sections/*" },
         { type: "types", pattern: "packages/types/*" },
         { type: "config", pattern: "packages/config/*" },
       ],
@@ -45,10 +46,11 @@ module.exports = [
         {
           default: "disallow",
           rules: [
-            { from: "app", allow: ["app", "ui", "lib", "i18n", "types", "config"] },
+            { from: "app", allow: ["app", "ui", "lib", "i18n", "sections", "types", "config"] },
             { from: "ui", allow: ["ui", "types"] },
             { from: "lib", allow: ["lib", "types"] },
             { from: "i18n", allow: ["i18n"] },
+            { from: "sections", allow: ["sections", "i18n", "types"] },
             { from: "types", allow: ["types"] },
           ],
         },

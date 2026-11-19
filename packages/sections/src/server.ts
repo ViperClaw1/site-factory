@@ -1,0 +1,47 @@
+import { validateContact, type ContactSubmission } from "./contact-validation";
+
+export type { ContactSubmission };
+
+// Where a validated request goes. There is no table for requests yet (another
+// work package builds it); once there is, a site passes a store here and the
+// handler answers 201 { status: "saved" } after it resolves. Until then the
+// handler refuses honestly instead of pretending that something was saved.
+export interface ContactStore {
+  save(submission: ContactSubmission): Promise<void>;
+}
+
+const MAX_BODY_CHARS = 32_000;
+
+function reply(status: number, body: Record<string, unknown>): Response {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+// Route handler for POST /api/contact: `export const POST = createContactHandler();`
+export function createContactHandler(options: { store?: ContactStore } = {}) {
+  return async function POST(request: Request): Promise<Response> {
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
+
+    let input: unknown;
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return reply(400, { status: "bad_request" });
+    }
+    if (typeof input !== "object" || input === null || Array.isArray(input)) {
+      return reply(400, { status: "bad_request" });
+    }
+
+    const checked = validateContact(input as Record<string, unknown>);
+    if (!checked.ok) return reply(422, { status: "invalid", errors: checked.errors });
+
+    if (!options.store) return reply(503, { status: "unavailable" });
+
+    try {
+      await options.store.save(checked.value);
+    } catch {
+      return reply(503, { status: "unavailable" });
+    }
+    return reply(201, { status: "saved" });
+  };
+}
