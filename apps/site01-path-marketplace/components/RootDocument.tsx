@@ -2,8 +2,11 @@ import { isRtl, localeTag, type Lang } from "@repo/i18n";
 import type { Metadata } from "next";
 import { Alegreya, Fraunces, Onest, Outfit } from "next/font/google";
 import PlausibleProvider from "next-plausible";
-import { Footer } from "@/components/Footer";
-import { NavBar } from "@/components/NavBar";
+import { SiteFooter, fill } from "@repo/sections";
+import { FooterColumns } from "@/components/footer/FooterColumns";
+import { Logo, NavBar } from "@/components/NavBar";
+import { dictionaries } from "@/lib/i18n/dictionaries";
+import { footerClasses } from "@/lib/sections-theme";
 import "@/app/globals.css";
 
 // Outfit for body copy, Fraunces (variable, with its SOFT/WONK axes) for the
@@ -100,7 +103,27 @@ export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootD
       <body className="flex min-h-screen flex-col">
         <NavBar />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <SiteFooter
+          lang={lang}
+          top={
+            // Memphis colour stripe.
+            <div className="grid h-1.5 grid-cols-4" aria-hidden="true">
+              <span className="bg-pink" />
+              <span className="bg-sun" />
+              <span className="bg-electric" />
+              <span className="bg-ink" />
+            </div>
+          }
+          brand={
+            <>
+              <Logo />
+              <p className="mt-3 text-sm text-black/55">{dictionaries[lang]["footer.tagline"]}</p>
+            </>
+          }
+          columns={<FooterColumns lang={lang} />}
+          copyright={fill(dictionaries[lang]["footer.rights"], { year: new Date().getFullYear() })}
+          classes={footerClasses}
+        />
       </body>
     </html>
   );
