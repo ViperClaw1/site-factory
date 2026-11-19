@@ -1,8 +1,11 @@
 import { validateContact, type ContactSubmission } from "./contact-validation";
+import { createRateLimiter, tooManyRequests, type RateLimitOptions } from "./rate-limit";
 import { isCrossSiteRequest } from "./request-guard";
 
 export type { ContactSubmission };
 export { isCrossSiteRequest };
+export { clientAddress, createRateLimiter, tooManyRequests } from "./rate-limit";
+export type { RateLimiter, RateLimitOptions, RateLimitResult } from "./rate-limit";
 
 // Where a validated request goes. There is no table for requests yet (another
 // work package builds it); once there is, a site passes a store here and the
@@ -18,10 +21,18 @@ function reply(status: number, body: Record<string, unknown>): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+// A person writes a few messages at most; anything beyond is a script.
+export const CONTACT_RATE_LIMIT: RateLimitOptions = { perClient: 5, total: 100, windowMs: 10 * 60 * 1000 };
+
 // Route handler for POST /api/contact: `export const POST = createContactHandler();`
-export function createContactHandler(options: { store?: ContactStore } = {}) {
+// Every request that passes the origin check counts towards the limit, valid or
+// not. `rateLimit: false` turns the limit off (tests, a limit in front).
+export function createContactHandler(options: { store?: ContactStore; rateLimit?: RateLimitOptions | false } = {}) {
+  const limiter = options.rateLimit === false ? null : createRateLimiter(options.rateLimit ?? CONTACT_RATE_LIMIT);
   return async function POST(request: Request): Promise<Response> {
     if (isCrossSiteRequest(request)) return reply(403, { status: "forbidden" });
+    const limit = limiter?.check(request);
+    if (limit && !limit.ok) return tooManyRequests(limit.retryAfterSeconds);
 
     const raw = await request.text();
     if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
