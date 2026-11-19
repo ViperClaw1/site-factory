@@ -227,6 +227,8 @@ importers:
         specifier: ^6.10.0
         version: 6.10.2(eslint@9.39.5(jiti@1.21.7))
 
+  packages/db: {}
+
   packages/i18n:
     dependencies:
       next:

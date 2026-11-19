@@ -1,0 +1,10 @@
+{
+  "name": "@repo/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unified commerce database: migrations and pgTAP tests (ADR-008). Part A: reference data, customers, consents, inquiries, outbox.",
+  "scripts": {
+    "lint": "node scripts/check-migrations.mjs",
+    "test": "sh scripts/test.sh"
+  }
+}
