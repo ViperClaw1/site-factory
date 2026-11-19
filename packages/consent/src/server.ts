@@ -1,5 +1,5 @@
 import { LOCALES } from "@repo/i18n";
-import { isCrossSiteRequest } from "@repo/sections/server";
+import { createRateLimiter, isCrossSiteRequest, tooManyRequests, type RateLimitOptions } from "@repo/sections/server";
 import { cookies } from "next/headers";
 import {
   CATEGORY_PURPOSE,
@@ -58,9 +58,22 @@ function isOptionalCategory(value: string): value is OptionalCategory {
 // A decision made on another text version (a tab left open across a release)
 // is refused with 409; the visitor's cookie is then out of date as well, so the
 // banner asks again on the next page.
-export function createConsentHandler(options: { site: string; store?: ConsentStore }) {
+//
+// Rate limit: a visitor decides once and may change their mind a few times;
+// the total ceiling is high because a refused decision is a lost record (the
+// cookie still holds the choice). `rateLimit: false` turns it off.
+export const CONSENT_RATE_LIMIT: RateLimitOptions = { perClient: 20, total: 3000, windowMs: 10 * 60 * 1000 };
+
+export function createConsentHandler(options: {
+  site: string;
+  store?: ConsentStore;
+  rateLimit?: RateLimitOptions | false;
+}) {
+  const limiter = options.rateLimit === false ? null : createRateLimiter(options.rateLimit ?? CONSENT_RATE_LIMIT);
   return async function POST(request: Request): Promise<Response> {
     if (isCrossSiteRequest(request)) return reply(403, { status: "forbidden" });
+    const limit = limiter?.check(request);
+    if (limit && !limit.ok) return tooManyRequests(limit.retryAfterSeconds);
 
     const raw = await request.text();
     if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
