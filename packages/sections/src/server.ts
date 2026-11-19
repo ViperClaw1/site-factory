@@ -1,6 +1,8 @@
 import { validateContact, type ContactSubmission } from "./contact-validation";
+import { isCrossSiteRequest } from "./request-guard";
 
 export type { ContactSubmission };
+export { isCrossSiteRequest };
 
 // Where a validated request goes. There is no table for requests yet (another
 // work package builds it); once there is, a site passes a store here and the
@@ -19,6 +21,8 @@ function reply(status: number, body: Record<string, unknown>): Response {
 // Route handler for POST /api/contact: `export const POST = createContactHandler();`
 export function createContactHandler(options: { store?: ContactStore } = {}) {
   return async function POST(request: Request): Promise<Response> {
+    if (isCrossSiteRequest(request)) return reply(403, { status: "forbidden" });
+
     const raw = await request.text();
     if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
 

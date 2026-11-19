@@ -31,6 +31,31 @@ export function legalPath(slug: LegalSlug): string {
 
 export const CONTACT_PATH = "/contact";
 
+// The `kind` of each page's document in the `legal_documents` table
+// (packages/db, migration 20261120000000_reference.sql). Two kinds have no page
+// of their own: `contact_page` is the contact page, `seller_info` a footer block.
+export const LEGAL_SLUG_KIND = {
+  privacy: "privacy_policy",
+  terms: "terms_of_use_and_sale",
+  cookies: "cookie_notice",
+  "privacy-choices": "your_privacy_choices",
+  accessibility: "accessibility_statement",
+  disclaimer: "disclaimer",
+  refunds: "refund_and_cancellation",
+  subscription: "subscription_terms",
+  shipping: "shipping_and_returns",
+  community: "community_guidelines",
+  consent: "consent_to_processing",
+  ai: "ai_use_notice",
+} as const satisfies Record<LegalSlug, string>;
+
+export type LegalDocumentKind = (typeof LEGAL_SLUG_KIND)[LegalSlug] | "contact_page" | "seller_info";
+
+export function legalSlugForKind(kind: string): LegalSlug | null {
+  const entry = Object.entries(LEGAL_SLUG_KIND).find(([, k]) => k === kind);
+  return entry ? (entry[0] as LegalSlug) : null;
+}
+
 // Document titles come from the shared dictionary.
 export const LEGAL_TITLE_KEYS = {
   privacy: "footer.legal.privacy",

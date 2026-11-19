@@ -10,10 +10,13 @@ export type { SectionsConfig, SellerInfo as SellerDetails } from "./config";
 export {
   CONTACT_PATH,
   LEGAL_SLUGS,
+  LEGAL_SLUG_KIND,
   LEGAL_TITLE_KEYS,
   isLegalSlug,
   legalPath,
+  legalSlugForKind,
   type LegalDocument,
+  type LegalDocumentKind,
   type LegalDocumentSource,
   type LegalSlug,
 } from "./legal";
