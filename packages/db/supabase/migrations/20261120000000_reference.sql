@@ -224,10 +224,8 @@ begin
 end;
 $$ language plpgsql;
 
-drop trigger if exists sites_check_markets on sites;
-create trigger sites_check_markets
-  before insert or update of markets on sites
-  for each row execute function sites_check_markets();
+-- The trigger on sites.markets is created in step 1b (sites_directus_delta):
+-- in the Directus database the column does not exist yet when this file runs.
 
 drop trigger if exists sites_set_updated_at on sites;
 create trigger sites_set_updated_at

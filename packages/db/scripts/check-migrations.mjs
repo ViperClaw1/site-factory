@@ -12,7 +12,7 @@ for (const [i, file] of files.entries()) {
   if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(file)) errors.push(`${file}: bad file name`);
   const sql = readFileSync(join(dir, file), "utf8");
   const code = sql.replace(/^[ \t]*--.*$/gm, "");
-  const isSupabaseOnly = file.includes("_auth_link");
+  const isSupabaseOnly = file.includes("_auth_link") || file.endsWith("_supabase.sql");
 
   if (!isSupabaseOnly) {
     if (/\bauth\.|\b(anon|authenticated|service_role)\b/.test(code)) {

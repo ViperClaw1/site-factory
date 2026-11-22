@@ -128,58 +128,111 @@ $$;
 
 revoke execute on function erase_customer(uuid) from public;
 
+-- profile_field_defaults ---------------------------------------------------------
+-- What the product does while a country profile field is still empty (column
+-- "not filled in yet" of the profile template). The values are data, not code
+-- (legal-framework.md: none of the profile values is hard-coded, defaults
+-- included). Only content_retention_days is described here for now: an integer
+-- number of days > 0, or 'unlimited' (never erase automatically).
+
+create table if not exists profile_field_defaults (
+  field text primary key check (field in ('content_retention_days')),
+  value text not null,
+  -- where the value comes from (document and section)
+  source text not null check (btrim(source) <> ''),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint profile_field_defaults_value_valid
+    check (field <> 'content_retention_days' or value = 'unlimited' or value ~ '^[1-9][0-9]{0,8}$')
+);
+
+drop trigger if exists profile_field_defaults_set_updated_at on profile_field_defaults;
+create trigger profile_field_defaults_set_updated_at
+  before update on profile_field_defaults
+  for each row execute function set_updated_at();
+
 -- erase_expired_inquiries -------------------------------------------------------
 -- By retention period. The period is a field of the country profile
--- (legal-framework.md): countries.content_retention_days, looked up by
--- inquiries.country_code. No value lives in code, not even a default.
--- NULL = not decided yet: such inquiries are NOT erased automatically and are
--- counted in without_retention (no country_code, or a country with NULL), so
--- the scheduled job can log them.
--- Returns (erased, without_retention).
+-- (legal-framework.md): countries.content_retention_days (a number of days) or
+-- countries.content_retention_unlimited (never erase), looked up by
+-- inquiries.country_code. While the country's field is empty (NULL, not
+-- unlimited), and for inquiries without a country or with an unknown one, the
+-- fallback from profile_field_defaults applies. No value lives in code.
+-- Without the country's value and without a fallback row the inquiry is NOT
+-- erased and is counted in without_retention, so the scheduled job can log it.
+-- Returns (erased, erased_by_fallback, without_retention): erased is the total,
+-- erased_by_fallback is the part of it erased by the fallback period.
 
 alter table countries add column if not exists content_retention_days integer;
+alter table countries add column if not exists content_retention_unlimited boolean not null default false;
 
 alter table countries drop constraint if exists countries_content_retention_days_positive;
 alter table countries add constraint countries_content_retention_days_positive
   check (content_retention_days > 0);
 
+alter table countries drop constraint if exists countries_content_retention_not_both;
+alter table countries add constraint countries_content_retention_not_both
+  check (not (content_retention_unlimited and content_retention_days is not null));
+
 drop function if exists erase_expired_inquiries(interval, timestamptz);
+drop function if exists erase_expired_inquiries(timestamptz);
 
 create or replace function erase_expired_inquiries(
   p_now timestamptz default now()
-) returns table (erased integer, without_retention integer)
+) returns table (erased integer, erased_by_fallback integer, without_retention integer)
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  v_inquiry uuid;
+  v_row record;
+  v_has_fallback boolean := false;
+  v_fallback_days integer;  -- null with a fallback row = 'unlimited'
+  v_value text;
   v_count integer := 0;
+  v_by_fallback integer := 0;
   v_without integer;
 begin
   if p_now is null then
     raise exception 'erase_expired_inquiries: now is required' using errcode = '22023';
   end if;
 
-  for v_inquiry in
-    select i.id
+  select d.value into v_value
+    from profile_field_defaults d where d.field = 'content_retention_days';
+  if found then
+    v_has_fallback := true;
+    if v_value <> 'unlimited' then
+      v_fallback_days := v_value::integer;
+    end if;
+  end if;
+
+  for v_row in
+    select i.id, (c.content_retention_days is null) as by_fallback
       from inquiries i
-      join countries c on c.code = i.country_code
+      left join countries c on c.code = i.country_code
      where i.erased_at is null
-       and c.content_retention_days is not null
-       and i.created_at < p_now - make_interval(days => c.content_retention_days)
+       and not coalesce(c.content_retention_unlimited, false)
+       and coalesce(c.content_retention_days, v_fallback_days) is not null
+       and i.created_at < p_now
+             - make_interval(days => coalesce(c.content_retention_days, v_fallback_days))
   loop
-    if erase_inquiry_pii(v_inquiry) then
+    if erase_inquiry_pii(v_row.id) then
       v_count := v_count + 1;
+      if v_row.by_fallback then
+        v_by_fallback := v_by_fallback + 1;
+      end if;
     end if;
   end loop;
 
   select count(*)::integer into v_without
     from inquiries i
     left join countries c on c.code = i.country_code
-   where i.erased_at is null and c.content_retention_days is null;
+   where i.erased_at is null
+     and not v_has_fallback
+     and not coalesce(c.content_retention_unlimited, false)
+     and c.content_retention_days is null;
 
-  return query select v_count, v_without;
+  return query select v_count, v_by_fallback, v_without;
 end;
 $$;
 

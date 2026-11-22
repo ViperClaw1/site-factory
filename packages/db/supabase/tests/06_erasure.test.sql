@@ -98,6 +98,9 @@ select throws_ok(
 -- by period ------------------------------------------------------------------
 -- i3 (no country) and i4 (no country) and i7 (GB, NULL period) must never be
 -- erased automatically; i5 (US, period set, old) is erased, i6 (US, recent) not.
+-- The fallback period (profile_field_defaults, seeded) is covered by
+-- 07_retention_fallback; here it is removed so that "no period" means no period.
+delete from profile_field_defaults where field = 'content_retention_days';
 update countries set content_retention_days = 365 where code = 'US';
 update countries set content_retention_days = null where code = 'GB';
 create temp table _inq2 as

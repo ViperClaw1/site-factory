@@ -65,6 +65,11 @@ create table if not exists consents (
   -- legal document is published yet).
   document_id uuid references legal_documents (id),
   checksum text,
+  -- version label of the consent text the person saw (shared-sections-texts.md,
+  -- 1.5), e.g. '2026-11-v1'; independent of legal_documents.
+  text_version text
+    check (text_version is null
+      or (char_length(text_version) between 1 and 64 and text_version !~ '[[:cntrl:]]')),
   source text not null
     check (source in ('banner', 'account', 'checkout', 'contact_form', 'email_link')),
   site_id uuid references sites (id),
@@ -106,7 +111,7 @@ create or replace view consents_current
 with (security_invoker = true) as
 select distinct on (coalesce(customer_id, visitor_id), purpose)
   coalesce(customer_id, visitor_id) as subject_id,
-  customer_id, visitor_id, purpose, granted, document_id, checksum,
+  customer_id, visitor_id, purpose, granted, document_id, checksum, text_version,
   source, site_id, region, locale, created_at
 from consents
 order by coalesce(customer_id, visitor_id), purpose, created_at desc, seq desc;
@@ -114,6 +119,9 @@ order by coalesce(customer_id, visitor_id), purpose, created_at desc, seq desc;
 -- record_consent ------------------------------------------------------
 -- Writes one consent row. Nobody may execute it here; service_role gets
 -- the right in step 4.
+
+-- The signature changed (p_text_version added): drop the previous one.
+drop function if exists record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text);
 
 create or replace function record_consent(
   p_purpose text,
@@ -124,7 +132,8 @@ create or replace function record_consent(
   p_document_id uuid default null,
   p_site_id uuid default null,
   p_region text default null,
-  p_locale text default null
+  p_locale text default null,
+  p_text_version text default null
 ) returns uuid
 language plpgsql
 security definer
@@ -157,6 +166,10 @@ begin
   if p_site_id is not null and not exists (select 1 from sites where id = p_site_id) then
     raise exception 'record_consent: unknown site' using errcode = '22023';
   end if;
+  if p_text_version is not null
+     and (char_length(p_text_version) not between 1 and 64 or p_text_version ~ '[[:cntrl:]]') then
+    raise exception 'record_consent: invalid text_version' using errcode = '22023';
+  end if;
   if p_document_id is not null then
     select checksum into v_checksum
       from legal_documents
@@ -168,15 +181,15 @@ begin
 
   insert into consents (
     customer_id, visitor_id, purpose, granted, document_id, checksum,
-    source, site_id, region, locale
+    text_version, source, site_id, region, locale
   ) values (
     p_customer_id, p_visitor_id, p_purpose, p_granted, p_document_id, v_checksum,
-    p_source, p_site_id, p_region, p_locale
+    p_text_version, p_source, p_site_id, p_region, p_locale
   ) returning id into v_id;
 
   return v_id;
 end;
 $$;
 
-revoke execute on function record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text)
+revoke execute on function record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text, text)
   from public;

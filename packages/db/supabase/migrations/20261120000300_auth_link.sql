@@ -37,7 +37,7 @@ from anon, authenticated;
 
 revoke all on function
   submit_inquiry(uuid, text, text, text, text, text, text, text, uuid, jsonb, text, text),
-  record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text)
+  record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text, text)
 from public, anon, authenticated;
 
 grant all on
@@ -48,7 +48,7 @@ to service_role;
 
 grant execute on function
   submit_inquiry(uuid, text, text, text, text, text, text, text, uuid, jsonb, text, text),
-  record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text)
+  record_consent(text, boolean, text, uuid, uuid, uuid, uuid, text, text, text)
 to service_role;
 
 -- anon and authenticated read reference data and nothing else directly.

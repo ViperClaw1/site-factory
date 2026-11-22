@@ -15,3 +15,8 @@ grant execute on function
   erase_customer(uuid),
   erase_expired_inquiries(timestamptz)
 to service_role;
+
+-- profile_field_defaults: read and written by service_role only.
+revoke all on profile_field_defaults from anon, authenticated;
+grant all on profile_field_defaults to service_role;
+alter table profile_field_defaults enable row level security;
