@@ -129,15 +129,25 @@ $$;
 revoke execute on function erase_customer(uuid) from public;
 
 -- erase_expired_inquiries -------------------------------------------------------
--- By retention period. The period is NOT stored in the schema yet
--- (content_retention_days of the country profile is not a column), and a
--- default would hardcode it (legal-framework.md): the caller passes it.
--- Returns the number of inquiries erased.
+-- By retention period. The period is a field of the country profile
+-- (legal-framework.md): countries.content_retention_days, looked up by
+-- inquiries.country_code. No value lives in code, not even a default.
+-- NULL = not decided yet: such inquiries are NOT erased automatically and are
+-- counted in without_retention (no country_code, or a country with NULL), so
+-- the scheduled job can log them.
+-- Returns (erased, without_retention).
+
+alter table countries add column if not exists content_retention_days integer;
+
+alter table countries drop constraint if exists countries_content_retention_days_positive;
+alter table countries add constraint countries_content_retention_days_positive
+  check (content_retention_days > 0);
+
+drop function if exists erase_expired_inquiries(interval, timestamptz);
 
 create or replace function erase_expired_inquiries(
-  p_retention interval,
   p_now timestamptz default now()
-) returns integer
+) returns table (erased integer, without_retention integer)
 language plpgsql
 security definer
 set search_path = public
@@ -145,26 +155,32 @@ as $$
 declare
   v_inquiry uuid;
   v_count integer := 0;
+  v_without integer;
 begin
-  if p_retention is null or p_retention <= interval '0' then
-    raise exception 'erase_expired_inquiries: retention must be a positive interval'
-      using errcode = '22023';
-  end if;
   if p_now is null then
     raise exception 'erase_expired_inquiries: now is required' using errcode = '22023';
   end if;
 
   for v_inquiry in
-    select id from inquiries
-     where erased_at is null and created_at < p_now - p_retention
+    select i.id
+      from inquiries i
+      join countries c on c.code = i.country_code
+     where i.erased_at is null
+       and c.content_retention_days is not null
+       and i.created_at < p_now - make_interval(days => c.content_retention_days)
   loop
     if erase_inquiry_pii(v_inquiry) then
       v_count := v_count + 1;
     end if;
   end loop;
 
-  return v_count;
+  select count(*)::integer into v_without
+    from inquiries i
+    left join countries c on c.code = i.country_code
+   where i.erased_at is null and c.content_retention_days is null;
+
+  return query select v_count, v_without;
 end;
 $$;
 
-revoke execute on function erase_expired_inquiries(interval, timestamptz) from public;
+revoke execute on function erase_expired_inquiries(timestamptz) from public;

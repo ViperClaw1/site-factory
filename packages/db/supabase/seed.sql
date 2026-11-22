@@ -26,15 +26,18 @@ on conflict (code) do update
   set tag = excluded.tag, sort = excluded.sort, rtl = excluded.rtl;
 
 -- Launch markets, from platform-standards 05-templates/countries/countries.csv.
+-- content_retention_days: from the content_retention_days line of
+-- 03-countries/<code>.md; all five profiles leave it empty ("не заполнено"),
+-- so NULL = not decided, nothing is erased automatically for these countries.
 insert into countries (
   code, code3, region, sales_enabled, consent_model,
-  marketing_consent_required, min_consent_age, data_residency_required, legal_profile
+  marketing_consent_required, min_consent_age, data_residency_required, legal_profile, content_retention_days
 ) values
-  ('US', 'USA', 'NA', true, 'opt_in', true, 13, false, '03-countries/us.md'),
-  ('GB', 'GBR', 'EU', true, 'opt_in', true, 13, false, '03-countries/gb.md'),
-  ('CA', 'CAN', 'NA', true, 'opt_in', true, 14, false, '03-countries/ca.md'),
-  ('AU', 'AUS', 'OC', true, 'opt_in', true, 16, false, '03-countries/au.md'),
-  ('NZ', 'NZL', 'OC', true, 'opt_in', true, 16, false, '03-countries/nz.md')
+  ('US', 'USA', 'NA', true, 'opt_in', true, 13, false, '03-countries/us.md', null),
+  ('GB', 'GBR', 'EU', true, 'opt_in', true, 13, false, '03-countries/gb.md', null),
+  ('CA', 'CAN', 'NA', true, 'opt_in', true, 14, false, '03-countries/ca.md', null),
+  ('AU', 'AUS', 'OC', true, 'opt_in', true, 16, false, '03-countries/au.md', null),
+  ('NZ', 'NZL', 'OC', true, 'opt_in', true, 16, false, '03-countries/nz.md', null)
 on conflict (code) do update set
   code3 = excluded.code3,
   region = excluded.region,
@@ -43,7 +46,8 @@ on conflict (code) do update set
   marketing_consent_required = excluded.marketing_consent_required,
   min_consent_age = excluded.min_consent_age,
   data_residency_required = excluded.data_residency_required,
-  legal_profile = excluded.legal_profile;
+  legal_profile = excluded.legal_profile,
+  content_retention_days = excluded.content_retention_days;
 
 -- The two existing sites: closed contour, payments off (ADR-008).
 insert into sites (slug, name, status, payments_enabled, default_locale) values

@@ -4,7 +4,7 @@
 revoke all on function
   erase_inquiry_pii(uuid),
   erase_customer(uuid),
-  erase_expired_inquiries(interval, timestamptz)
+  erase_expired_inquiries(timestamptz)
 from public, anon, authenticated;
 
 -- erase_inquiry_pii stays internal: only the two public entry points call it
@@ -13,5 +13,5 @@ revoke all on function erase_inquiry_pii(uuid) from service_role;
 
 grant execute on function
   erase_customer(uuid),
-  erase_expired_inquiries(interval, timestamptz)
+  erase_expired_inquiries(timestamptz)
 to service_role;

@@ -96,25 +96,50 @@ select throws_ok(
   '22023', 'record_consent: unknown or erased customer', 'record_consent rejects an erased customer');
 
 -- by period ------------------------------------------------------------------
-update inquiries set created_at = now() - interval '400 days' where id = (select i3 from _inq);
-update inquiries set created_at = now() - interval '10 days' where id = (select i4 from _inq);
+-- i3 (no country) and i4 (no country) and i7 (GB, NULL period) must never be
+-- erased automatically; i5 (US, period set, old) is erased, i6 (US, recent) not.
+update countries set content_retention_days = 365 where code = 'US';
+update countries set content_retention_days = null where code = 'GB';
+create temp table _inq2 as
+select
+  submit_inquiry((select id from _site), 'contact', 'old us', 'Old', 'old@example.com',
+    null, null, null, null, '{}'::jsonb, 'en', 'US') as i5,
+  submit_inquiry((select id from _site), 'contact', 'new us', 'New', 'new@example.com',
+    null, null, null, null, '{}'::jsonb, 'en', 'US') as i6,
+  submit_inquiry((select id from _site), 'contact', 'gb', 'Gb', 'gb@example.com',
+    null, null, null, null, '{}'::jsonb, 'en', 'GB') as i7;
+update inquiries set created_at = now() - interval '400 days'
+  where id in ((select i3 from _inq), (select i4 from _inq), (select i5 from _inq2), (select i7 from _inq2));
+update inquiries set created_at = now() - interval '10 days' where id = (select i6 from _inq2);
 
-select throws_ok($$select erase_expired_inquiries(null)$$, '22023', null, 'retention is required');
-select throws_ok($$select erase_expired_inquiries(interval '0')$$, '22023', null,
-  'retention must be positive');
+select throws_ok($$select * from erase_expired_inquiries(null)$$, '22023', null, 'now is required');
+select throws_ok($$update countries set content_retention_days = 0 where code = 'US'$$,
+  '23514', null, 'content_retention_days must be positive');
 
-select is(erase_expired_inquiries(interval '365 days'), 1, 'only the old inquiry is erased');
+select is((select erased from erase_expired_inquiries()), 1,
+  'only the old inquiry of a country with a period is erased');
 select is(
   (select count(*)::int from inquiries
-    where id = (select i3 from _inq) and contact_email is null and message = '[erased]'
+    where id = (select i5 from _inq2) and contact_email is null and message = '[erased]'
       and payload = '{}'::jsonb and erased_at is not null),
   1, 'the old inquiry is anonymised');
 select is(
   (select count(*)::int from inquiries
-    where id = (select i4 from _inq) and contact_email = 'b@example.com' and erased_at is null),
+    where id = (select i6 from _inq2) and contact_email = 'new@example.com' and erased_at is null),
   1, 'the recent inquiry is untouched');
-select is(erase_expired_inquiries(interval '365 days'), 0, 'second run erases nothing');
-select is(erase_expired_inquiries(interval '20 days', now() + interval '30 days'), 1,
+select is(
+  (select count(*)::int from inquiries
+    where id in ((select i3 from _inq), (select i4 from _inq), (select i7 from _inq2))
+      and erased_at is null and contact_email is not null),
+  3, 'old inquiries without a period (no country, NULL period) are not erased');
+select is((select without_retention from erase_expired_inquiries()),
+  (select count(*)::int from inquiries i left join countries c on c.code = i.country_code
+    where i.erased_at is null and c.content_retention_days is null),
+  'without_retention counts the unerased inquiries with no period');
+select ok((select without_retention from erase_expired_inquiries()) >= 3,
+  'without_retention includes the no-country and NULL-period inquiries');
+select is((select erased from erase_expired_inquiries()), 0, 'second run erases nothing');
+select is((select erased from erase_expired_inquiries(now() + interval '400 days')), 1,
   'p_now moves the cut-off');
 
 -- rights ---------------------------------------------------------------------
@@ -122,15 +147,15 @@ select is(pg_temp.try_as('anon', $q$select erase_customer(gen_random_uuid())$q$)
   '42501', 'anon cannot execute erase_customer');
 select is(pg_temp.try_as('authenticated', $q$select erase_customer(gen_random_uuid())$q$),
   '42501', 'authenticated cannot execute erase_customer');
-select is(pg_temp.try_as('anon', $q$select erase_expired_inquiries(interval '1 day')$q$),
+select is(pg_temp.try_as('anon', $q$select erase_expired_inquiries(now())$q$),
   '42501', 'anon cannot execute erase_expired_inquiries');
-select is(pg_temp.try_as('authenticated', $q$select erase_expired_inquiries(interval '1 day')$q$),
+select is(pg_temp.try_as('authenticated', $q$select erase_expired_inquiries(now())$q$),
   '42501', 'authenticated cannot execute erase_expired_inquiries');
 select is(pg_temp.try_as('authenticated', $q$select erase_inquiry_pii(gen_random_uuid())$q$),
   '42501', 'authenticated cannot execute erase_inquiry_pii');
 select is(pg_temp.try_as('service_role', $q$select erase_inquiry_pii(gen_random_uuid())$q$),
   '42501', 'service_role cannot execute the internal erase_inquiry_pii either');
-select is(pg_temp.try_as('service_role', $q$select erase_expired_inquiries(interval '100000 days')$q$),
+select is(pg_temp.try_as('service_role', $q$select erase_expired_inquiries(now())$q$),
   'ok', 'service_role can execute erase_expired_inquiries');
 select is(pg_temp.try_as('service_role', $q$select erase_customer('00000000-0000-0000-0000-0000000000c2')$q$),
   'ok', 'service_role can execute erase_customer');

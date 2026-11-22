@@ -42,10 +42,15 @@ Supabase). Перечень стираемого — один, в `erase_inquiry
   и оставленные как гость под его подтверждённой почтой) обезличиваются.
   Повторный вызов безвреден (возвращает `false`). Пользователя в `auth.users`
   функция не удаляет: это делает Auth API отдельным вызовом.
-- `erase_expired_inquiries(retention, now())` — по сроку: обезличивает заявки
-  старше `retention`, возвращает их число. Срок обязателен и без значения по
-  умолчанию: в схеме нет `content_retention_days`, а литерал в коде запрещён
-  стандартом. Вызывающий (задача по расписанию) берёт срок из профиля страны.
+- `erase_expired_inquiries(now())` — по сроку: обезличивает нестёртые заявки
+  старше срока своей страны, возвращает `(erased, without_retention)`. Срок —
+  поле профиля страны `countries.content_retention_days` (по
+  `inquiries.country_code`, значение > 0); в коде значений нет, даже по
+  умолчанию (`legal-framework.md`). `null` значит «не решено»: такие заявки
+  автоматически не стираются, а считаются в `without_retention` (заявки без
+  `country_code` и заявки стран с `null`) — задача по расписанию пишет это в
+  лог. В seed сейчас у всех пяти стран `null`: в профилях
+  `platform-standards/03-countries` поле пусто.
 - В заявке обезличиваются `contact_name`, `contact_email`, `subject`,
   `message` (становится `[erased]`), `payload`; ставится `erased_at`.
   Остаются `kind`, сайт, `channel`, `campaign`, язык, страна, статус, даты.
@@ -57,4 +62,4 @@ Supabase). Перечень стираемого — один, в `erase_inquiry
   убрал копии во внешних системах.
 - Вызов: только `service_role`, например
   `select erase_customer('<uuid>')` или
-  `select erase_expired_inquiries(interval '365 days')`.
+  `select * from erase_expired_inquiries()`.
