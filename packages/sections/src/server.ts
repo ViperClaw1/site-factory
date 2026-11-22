@@ -7,10 +7,10 @@ export { isCrossSiteRequest };
 export { clientAddress, createRateLimiter, tooManyRequests } from "./rate-limit";
 export type { RateLimiter, RateLimitOptions, RateLimitResult } from "./rate-limit";
 
-// Where a validated request goes. There is no table for requests yet (another
-// work package builds it); once there is, a site passes a store here and the
-// handler answers 201 { status: "saved" } after it resolves. Until then the
-// handler refuses honestly instead of pretending that something was saved.
+// Where a validated request goes. A site passes a store here and the handler
+// answers 201 { status: "saved" } after it resolves. Without a store (or when
+// it fails) the handler refuses with 503 instead of pretending that something
+// was saved. contactStoreFromEnv() builds the database-backed store.
 export interface ContactStore {
   save(submission: ContactSubmission): Promise<void>;
 }
@@ -60,3 +60,6 @@ export function createContactHandler(options: { store?: ContactStore; rateLimit?
     return reply(201, { status: "saved" });
   };
 }
+export { createSupabaseRest, supabaseRestFromEnv } from "./supabase-rest";
+export type { SupabaseRest, SupabaseRestConfig } from "./supabase-rest";
+export { contactStoreFromEnv, createSupabaseContactStore } from "./supabase-contact-store";

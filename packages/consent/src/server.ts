@@ -32,10 +32,9 @@ export interface ConsentRecord {
   text_version: string;
 }
 
-// Where decisions go. There is no table yet (the database package is another
-// work package); a site passes a store when there is one. Without it the
-// handler answers 204 and writes nothing: the visitor's choice still holds,
-// because it lives in the cookie.
+// Where decisions go. A site passes a store when a database is configured
+// (consentStoreFromEnv()). Without it the handler answers 204 and writes
+// nothing: the visitor's choice still holds, because it lives in the cookie.
 export interface ConsentStore {
   record(records: readonly ConsentRecord[]): Promise<void>;
 }
@@ -141,3 +140,5 @@ export function getConsent(): ConsentState | null {
 export function hasServerConsent(category: ConsentCategory): boolean {
   return hasConsentIn(getConsent(), category);
 }
+
+export { consentStoreFromEnv, createSupabaseConsentStore } from "./supabase-consent-store";
