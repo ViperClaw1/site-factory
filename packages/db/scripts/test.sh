@@ -31,9 +31,10 @@ apply() { echo "apply $1"; run_psql < "$1" || FAILED=1; }
 
 for f in supabase/migrations/*.sql; do apply "$f"; done
 echo "--- second pass over migrations 1-3 (idempotency) ---"
-for f in supabase/migrations/2026112000000*.sql supabase/migrations/2026112000010*.sql supabase/migrations/2026112000020*.sql; do apply "$f"; done
-echo "--- second pass over migration 4 ---"
+for f in supabase/migrations/2026112000000*.sql supabase/migrations/2026112000010*.sql supabase/migrations/2026112000020*.sql supabase/migrations/20261122000000*.sql; do apply "$f"; done
+echo "--- second pass over the Supabase-only migrations ---"
 apply supabase/migrations/20261120000300_auth_link.sql
+apply supabase/migrations/20261122000100_erasure_auth_link.sql
 apply supabase/seed.sql
 echo "--- seed again ---"
 apply supabase/seed.sql

@@ -1,0 +1,170 @@
+-- Part A, step 5: erasure of personal data (legal-framework.md, obligation 5:
+-- by retention period and on request, ONE list of what belongs to the
+-- subject, used by both paths). Plain SQL, re-runnable, see step 1.
+--
+-- The single list lives in two internal functions:
+--   erase_inquiry_pii(inquiry)  - what an inquiry holds about a person;
+--   erase_customer(customer)    - the customer row, identities, auth link,
+--                                 plus every inquiry of that person.
+-- erase_expired_inquiries() reuses erase_inquiry_pii(), so the two paths
+-- cannot drift apart.
+--
+-- Kept on purpose: the rows themselves (an erased customer stays as a
+-- tombstone with status = 'erased'), the consents journal (proof of what was
+-- agreed and which text version; it holds no personal data besides the
+-- customer id and a random cookie id, and it is append-only), outbox events
+-- (ids only). Execute rights: step 5b (erasure_auth_link).
+
+-- inquiries.erased_at -----------------------------------------------------
+-- An erased inquiry from a visitor has neither customer_id nor email, so the
+-- "way to reply" constraint must let an erased row through.
+
+alter table inquiries add column if not exists erased_at timestamptz;
+
+alter table inquiries drop constraint if exists inquiries_has_a_way_to_reply;
+alter table inquiries add constraint inquiries_has_a_way_to_reply
+  check (customer_id is not null or contact_email is not null or erased_at is not null);
+
+alter table inquiries drop constraint if exists inquiries_erased_holds_no_contacts;
+alter table inquiries add constraint inquiries_erased_holds_no_contacts
+  check (erased_at is null or (
+    contact_name is null and contact_email is null and subject is null
+    and payload = '{}'::jsonb
+  ));
+
+-- erase_inquiry_pii ---------------------------------------------------------
+-- Personal data of one inquiry: contact_name, contact_email, subject,
+-- message (free text), payload (cart items and anything else typed in).
+-- Not personal: kind, site_id, channel, campaign, locale, country_code,
+-- status, timestamps; customer_id points at the tombstone row.
+-- Returns true when something was erased, false when already erased or
+-- unknown. Internal: nobody may execute it directly.
+
+create or replace function erase_inquiry_pii(p_inquiry_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_found integer;
+begin
+  update inquiries
+     set contact_name = null,
+         contact_email = null,
+         subject = null,
+         message = '[erased]',
+         payload = '{}'::jsonb,
+         erased_at = now()
+   where id = p_inquiry_id and erased_at is null;
+  get diagnostics v_found = row_count;
+
+  if v_found = 0 then
+    return false;
+  end if;
+
+  insert into outbox (topic, aggregate_type, aggregate_id, payload)
+  values (
+    'inquiry.erased', 'inquiry', p_inquiry_id,
+    jsonb_build_object('inquiry_id', p_inquiry_id)
+  );
+  return true;
+end;
+$$;
+
+revoke execute on function erase_inquiry_pii(uuid) from public;
+
+-- erase_customer --------------------------------------------------------------
+-- On request. Idempotent: a second call erases nothing new and returns false.
+-- Inquiries of the person: those with customer_id, and those left as a
+-- visitor under an email that the customer verified (customer_identities).
+
+create or replace function erase_customer(p_customer_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+  v_emails text[];
+  v_inquiry uuid;
+  v_new boolean := false;
+begin
+  select status into v_status from customers where id = p_customer_id for update;
+  if not found then
+    raise exception 'erase_customer: unknown customer' using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(value), '{}') into v_emails
+    from customer_identities
+    where customer_id = p_customer_id and kind = 'email';
+
+  delete from customer_identities where customer_id = p_customer_id;
+
+  for v_inquiry in
+    select id from inquiries
+     where erased_at is null
+       and (customer_id = p_customer_id or contact_email = any (v_emails))
+  loop
+    perform erase_inquiry_pii(v_inquiry);
+  end loop;
+
+  if v_status = 'active' then
+    update customers
+       set status = 'erased', erased_at = now(), auth_user_id = null
+     where id = p_customer_id;
+    insert into outbox (topic, aggregate_type, aggregate_id, payload)
+    values (
+      'customer.erased', 'customer', p_customer_id,
+      jsonb_build_object('customer_id', p_customer_id)
+    );
+    v_new := true;
+  end if;
+
+  return v_new;
+end;
+$$;
+
+revoke execute on function erase_customer(uuid) from public;
+
+-- erase_expired_inquiries -------------------------------------------------------
+-- By retention period. The period is NOT stored in the schema yet
+-- (content_retention_days of the country profile is not a column), and a
+-- default would hardcode it (legal-framework.md): the caller passes it.
+-- Returns the number of inquiries erased.
+
+create or replace function erase_expired_inquiries(
+  p_retention interval,
+  p_now timestamptz default now()
+) returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_inquiry uuid;
+  v_count integer := 0;
+begin
+  if p_retention is null or p_retention <= interval '0' then
+    raise exception 'erase_expired_inquiries: retention must be a positive interval'
+      using errcode = '22023';
+  end if;
+  if p_now is null then
+    raise exception 'erase_expired_inquiries: now is required' using errcode = '22023';
+  end if;
+
+  for v_inquiry in
+    select id from inquiries
+     where erased_at is null and created_at < p_now - p_retention
+  loop
+    if erase_inquiry_pii(v_inquiry) then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+
+  return v_count;
+end;
+$$;
+
+revoke execute on function erase_expired_inquiries(interval, timestamptz) from public;
