@@ -3,7 +3,7 @@
 Strings for the sections shared by every site (cookie and consent banner, customer emails, footer,
 contact and inquiry forms, common vocabulary) in all 19 languages of the set.
 
-- Source: Path-platform-standards, `05-templates/shared-sections-i18n/`, commit `8dd373e`. The files
+- Source: Path-platform-standards, `05-templates/shared-sections-i18n/`, commit `bedfae6`. The files
   are copied byte for byte.
 - English (`en.json`) is the source language. When an English string changes, its translations must be
   updated in all 18 other files.
