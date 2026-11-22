@@ -26,7 +26,8 @@ export const CATEGORY_PURPOSE = {
 } as const satisfies Record<OptionalCategory, ConsentPurpose>;
 
 // Bump when the banner wording or the set of categories changes: everyone is
-// asked again.
+// asked again. `pnpm lint` checks consent-text.lock.json (fingerprint of the texts and
+// categories); after bumping, run `pnpm --filter @repo/consent consent-text:update`.
 export const CONSENT_TEXT_VERSION = "2026-11-19";
 
 export const CONSENT_COOKIE = "pk_consent";
