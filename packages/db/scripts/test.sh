@@ -38,6 +38,7 @@ done
 echo "--- second pass over the Supabase-only migrations ---"
 apply supabase/migrations/20261120000300_auth_link.sql
 apply supabase/migrations/20261122000100_erasure_auth_link.sql
+apply supabase/migrations/20261124000100_record_consents_auth_link.sql
 apply supabase/migrations/20261123000000_erasure_schedule_supabase.sql
 apply supabase/seed.sql
 echo "--- seed again ---"

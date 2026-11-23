@@ -17,7 +17,10 @@
 4. `auth_link` — только Supabase: связь с `auth.users`, RLS, права ролей;
 5. `erasure` — стирание персональных данных, запасной срок хранения;
 5b. `erasure_auth_link` — только Supabase: права функций стирания;
-5c. `erasure_schedule_supabase` — только Supabase: задача `pg_cron`.
+5c. `erasure_schedule_supabase` — только Supabase: задача `pg_cron`;
+6. `record_consents` — набор решений баннера одной транзакцией (вызывает
+   `record_consent` по каждому);
+6b. `record_consents_auth_link` — только Supabase: право execute у service_role.
 
 Миграции без `auth`, ролей Supabase и `pg_cron` — обычный SQL; их можно
 применить к базе `directus`. Файлы только для Supabase — те, чьё имя
