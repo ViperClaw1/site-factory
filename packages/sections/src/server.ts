@@ -23,7 +23,38 @@ export interface ContactContext {
   locale?: string;
 }
 
-const MAX_BODY_CHARS = 32_000;
+// Bytes, not characters. The longest valid request (every field at its limit,
+// every character escaped as \uXXXX) is about 33 KB.
+export const MAX_BODY_BYTES = 64 * 1024;
+
+// Reads the body as text, or returns null once it is larger than `limit` bytes.
+// A declared Content-Length over the limit is refused before anything is read;
+// a body without one (chunked) is read only until it passes the limit.
+async function readBody(request: Request, limit: number): Promise<string | null> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null && Number(declared) > limit) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 function reply(status: number, body: Record<string, unknown>): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -42,8 +73,8 @@ export function createContactHandler(options: { store?: ContactStore; rateLimit?
     const limit = limiter?.check(request);
     if (limit && !limit.ok) return tooManyRequests(limit.retryAfterSeconds);
 
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
+    const raw = await readBody(request, MAX_BODY_BYTES);
+    if (raw === null) return reply(413, { status: "too_large" });
 
     let input: unknown;
     try {
