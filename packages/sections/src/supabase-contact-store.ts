@@ -1,17 +1,16 @@
 import type { ContactSubmission } from "./contact-validation";
-import type { ContactStore } from "./server";
+import type { ContactContext, ContactStore } from "./server";
 import { supabaseRestFromEnv, type SupabaseRest } from "./supabase-rest";
 
 // Writes a contact request through the database function `submit_inquiry`,
 // which stores the inquiry and its outbox event in one transaction.
 //
 // The form's consent tick is not a row in `consents` (there is no matching
-// purpose); it travels in the payload of the inquiry. The language of the
-// request is not known here (the store contract carries only the submission),
-// so `p_locale` is left empty.
+// purpose); it travels in the payload of the inquiry. `p_locale` is the
+// language of the page the form was sent from, empty when the client sent none.
 export function createSupabaseContactStore(rest: SupabaseRest): ContactStore {
   return {
-    async save(submission: ContactSubmission) {
+    async save(submission: ContactSubmission, context: ContactContext = {}) {
       const siteId = await rest.siteId();
       await rest.rpc("submit_inquiry", {
         p_site_id: siteId,
@@ -21,6 +20,7 @@ export function createSupabaseContactStore(rest: SupabaseRest): ContactStore {
         p_contact_email: submission.email,
         p_subject: submission.subject,
         p_payload: { consent: submission.consent },
+        p_locale: context.locale ?? null,
       });
     },
   };

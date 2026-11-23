@@ -1,3 +1,4 @@
+import { LOCALES } from "@repo/i18n";
 import { validateContact, type ContactSubmission } from "./contact-validation";
 import { createRateLimiter, tooManyRequests, type RateLimitOptions } from "./rate-limit";
 import { isCrossSiteRequest } from "./request-guard";
@@ -12,7 +13,14 @@ export type { RateLimiter, RateLimitOptions, RateLimitResult } from "./rate-limi
 // it fails) the handler refuses with 503 instead of pretending that something
 // was saved. contactStoreFromEnv() builds the database-backed store.
 export interface ContactStore {
-  save(submission: ContactSubmission): Promise<void>;
+  save(submission: ContactSubmission, context?: ContactContext): Promise<void>;
+}
+
+// What the handler knows about the request besides the form fields.
+// `locale` is a code from LOCALES (checked by the handler) or absent when the
+// client did not send one.
+export interface ContactContext {
+  locale?: string;
 }
 
 const MAX_BODY_CHARS = 32_000;
@@ -47,13 +55,20 @@ export function createContactHandler(options: { store?: ContactStore; rateLimit?
       return reply(400, { status: "bad_request" });
     }
 
+    // Optional language of the page the form was sent from. An unknown code is
+    // refused rather than dropped: the database column references `languages`.
+    const locale = (input as Record<string, unknown>).locale;
+    if (locale !== undefined && !(typeof locale === "string" && LOCALES.some((l) => l.code === locale))) {
+      return reply(400, { status: "bad_request" });
+    }
+
     const checked = validateContact(input as Record<string, unknown>);
     if (!checked.ok) return reply(422, { status: "invalid", errors: checked.errors });
 
     if (!options.store) return reply(503, { status: "unavailable" });
 
     try {
-      await options.store.save(checked.value);
+      await options.store.save(checked.value, { locale: locale as string | undefined });
     } catch {
       return reply(503, { status: "unavailable" });
     }
