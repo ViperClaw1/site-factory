@@ -30,7 +30,8 @@ export const MAX_BODY_BYTES = 64 * 1024;
 // Reads the body as text, or returns null once it is larger than `limit` bytes.
 // A declared Content-Length over the limit is refused before anything is read;
 // a body without one (chunked) is read only until it passes the limit.
-async function readBody(request: Request, limit: number): Promise<string | null> {
+// Shared by the public form endpoints (contact here, consent in @repo/consent).
+export async function readBodyWithin(request: Request, limit: number): Promise<string | null> {
   const declared = request.headers.get("content-length");
   if (declared !== null && Number(declared) > limit) return null;
   if (!request.body) return "";
@@ -73,7 +74,7 @@ export function createContactHandler(options: { store?: ContactStore; rateLimit?
     const limit = limiter?.check(request);
     if (limit && !limit.ok) return tooManyRequests(limit.retryAfterSeconds);
 
-    const raw = await readBody(request, MAX_BODY_BYTES);
+    const raw = await readBodyWithin(request, MAX_BODY_BYTES);
     if (raw === null) return reply(413, { status: "too_large" });
 
     let input: unknown;
