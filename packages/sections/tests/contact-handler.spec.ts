@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CONTACT_LIMITS } from "../src/contact-validation";
-import { createContactHandler, MAX_BODY_BYTES, type ContactSubmission } from "../src/server";
+import { createContactHandler, MAX_BODY_BYTES, readBodyWithin, type ContactSubmission } from "../src/server";
 
 const valid = { name: "Ada", email: "ada@example.com", subject: "Order", message: "Where is my parcel?", consent: true };
 
@@ -81,4 +81,12 @@ test("a cross-site browser post is refused before the limit counts it", async ()
   const refused = await limited(post(JSON.stringify(valid), headers));
   expect(refused.status).toBe(429);
   expect(refused.headers.get("retry-after")).toBe("60");
+});
+
+test("readBodyWithin returns the text at the limit and null one byte over it", async () => {
+  // Two bytes per character in UTF-8.
+  const text = "Ж".repeat(5);
+  expect(await readBodyWithin(post(text), 10)).toBe(text);
+  expect(await readBodyWithin(post(text), 9)).toBeNull();
+  expect(await readBodyWithin(new Request("http://site.test/", { method: "POST" }), 10)).toBe("");
 });
