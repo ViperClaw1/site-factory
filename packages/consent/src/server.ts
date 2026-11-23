@@ -1,5 +1,11 @@
 import { LOCALES } from "@repo/i18n";
-import { createRateLimiter, isCrossSiteRequest, tooManyRequests, type RateLimitOptions } from "@repo/sections/server";
+import {
+  createRateLimiter,
+  isCrossSiteRequest,
+  readBodyWithin,
+  tooManyRequests,
+  type RateLimitOptions,
+} from "@repo/sections/server";
 import { cookies } from "next/headers";
 import {
   CATEGORY_PURPOSE,
@@ -39,7 +45,8 @@ export interface ConsentStore {
   record(records: readonly ConsentRecord[]): Promise<void>;
 }
 
-const MAX_BODY_CHARS = 4_000;
+// Bytes. A valid decision is a few hundred bytes even with every character escaped.
+const MAX_BODY_BYTES = 4_000;
 
 function reply(status: number, body?: Record<string, unknown>): Response {
   const headers = { "Cache-Control": "no-store" };
@@ -74,8 +81,8 @@ export function createConsentHandler(options: {
     const limit = limiter?.check(request);
     if (limit && !limit.ok) return tooManyRequests(limit.retryAfterSeconds);
 
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_CHARS) return reply(413, { status: "too_large" });
+    const raw = await readBodyWithin(request, MAX_BODY_BYTES);
+    if (raw === null) return reply(413, { status: "too_large" });
 
     let input: unknown;
     try {
