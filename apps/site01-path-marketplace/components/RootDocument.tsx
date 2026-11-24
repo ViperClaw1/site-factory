@@ -2,11 +2,12 @@ import { isRtl, localeTag, type Lang } from "@repo/i18n";
 import type { Metadata } from "next";
 import { Alegreya, Fraunces, Onest, Outfit } from "next/font/google";
 import PlausibleProvider from "next-plausible";
+import { ConsentBanner, CookieSettingsButton } from "@repo/consent";
 import { SiteFooter, fill } from "@repo/sections";
 import { FooterColumns } from "@/components/footer/FooterColumns";
 import { Logo, NavBar } from "@/components/NavBar";
 import { dictionaries } from "@/lib/i18n/dictionaries";
-import { footerClasses } from "@/lib/sections-theme";
+import { consentClasses, footerClasses } from "@/lib/sections-theme";
 import "@/app/globals.css";
 
 // Outfit for body copy, Fraunces (variable, with its SOFT/WONK axes) for the
@@ -75,11 +76,13 @@ interface RootDocumentProps {
   lang: Lang;
   // The admin stays in English but shows catalog text in any language.
   cyrillic?: boolean;
+  // The cookie banner and its footer button; the admin turns them off.
+  consent?: boolean;
   children: React.ReactNode;
 }
 
 // The <html> shell shared by the two root layouts: [locale] and admin.
-export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootDocumentProps) {
+export function RootDocument({ lang, cyrillic = lang === "ru", consent = true, children }: RootDocumentProps) {
   const fonts = [body.variable, heading.variable];
   if (cyrillic) fonts.push(bodyCyrillic.variable, headingCyrillic.variable);
 
@@ -101,6 +104,7 @@ export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootD
         )}
       </head>
       <body className="flex min-h-screen flex-col">
+        {consent && <ConsentBanner lang={lang} siteName="Path Kids" classes={consentClasses} />}
         <NavBar />
         <main className="flex-1">{children}</main>
         <SiteFooter
@@ -123,6 +127,9 @@ export function RootDocument({ lang, cyrillic = lang === "ru", children }: RootD
           columns={<FooterColumns lang={lang} />}
           copyright={fill(dictionaries[lang]["footer.rights"], { year: new Date().getFullYear() })}
           classes={footerClasses}
+          renderCookieSettings={consent ? (label) => (
+            <CookieSettingsButton label={label} className="underline underline-offset-2 hover:text-pink" />
+          ) : undefined}
         />
       </body>
     </html>

@@ -37,6 +37,8 @@ interface ContactFormProps {
   // a bad field and 201 { status: "saved" } only once the request has really
   // been stored; any other answer is shown as a refusal, never as success.
   endpoint?: string;
+  // Language of the page; sent with the request and stored with the inquiry.
+  locale?: string;
   classes?: ContactFormClasses;
 }
 
@@ -51,7 +53,7 @@ const MAX_BY_FIELD: Partial<Record<ContactField, number>> = {
   message: CONTACT_LIMITS.message,
 };
 
-export function ContactForm({ messages, siteName, endpoint = "/api/contact", classes = {} }: ContactFormProps) {
+export function ContactForm({ messages, siteName, endpoint = "/api/contact", locale, classes = {} }: ContactFormProps) {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -94,7 +96,7 @@ export function ContactForm({ messages, siteName, endpoint = "/api/contact", cla
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(checked.value),
+        body: JSON.stringify(locale ? { ...checked.value, locale } : checked.value),
       });
       const body: { status?: string; errors?: ContactErrors } = await response.json().catch(() => ({}));
 

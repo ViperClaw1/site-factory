@@ -45,6 +45,7 @@ export async function ContactPage({
         messages={pickMessages(t, CONTACT_FORM_KEYS)}
         siteName={siteName}
         endpoint={endpoint}
+        locale={lang}
         classes={classes.form}
       />
     </section>
