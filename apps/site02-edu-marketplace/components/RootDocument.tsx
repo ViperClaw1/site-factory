@@ -2,9 +2,13 @@ import { isRtl, localeTag, type Lang } from "@repo/i18n";
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 import PlausibleProvider from "next-plausible";
-import { SiteFooter } from "@/components/SiteFooter";
+import { SiteFooter } from "@repo/sections";
+import { FooterColumns } from "@/components/FooterColumns";
+import { Logo } from "@/components/Logo";
 import { SiteHeader } from "@/components/SiteHeader";
+import { dictionaries } from "@/lib/i18n/dictionaries";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
+import { footerClasses } from "@/lib/sections-theme";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { DEFAULT_THEME } from "@/lib/theme/theme";
 import "@/app/globals.css";
@@ -59,7 +63,18 @@ export function RootDocument({ lang, children }: { lang: Lang; children: React.R
           <LanguageProvider lang={lang}>
             <SiteHeader />
             <main className="flex-1">{children}</main>
-            <SiteFooter />
+            <SiteFooter
+              lang={lang}
+              brand={
+                <div className="max-w-xs">
+                  <Logo />
+                  <p className="mt-5 leading-relaxed text-muted">{dictionaries[lang].footer.tagline}</p>
+                </div>
+              }
+              columns={<FooterColumns lang={lang} />}
+              copyright={`© ${new Date().getFullYear()} Path.courses. ${dictionaries[lang].footer.rights}`}
+              classes={footerClasses}
+            />
           </LanguageProvider>
         </ThemeProvider>
       </body>

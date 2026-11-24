@@ -5,5 +5,5 @@
     "jsx": "react-jsx",
     "lib": ["dom", "dom.iterable", "ES2022"]
   },
-  "include": ["src", "e2e"]
+  "include": ["src", "e2e", "tests", "playwright.config.ts"]
 }
