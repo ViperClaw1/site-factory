@@ -29,15 +29,20 @@ const loaders: Record<Exclude<Lang, "en">, Loader> = {
   am: () => import("../messages/shared/am.json"),
 };
 
-// Strings are ICU MessageFormat; they are returned as-is, formatting is up to the caller.
-export async function loadSharedMessages(lang: Lang): Promise<SharedMessages> {
+// English keys and order; a key missing, empty or not a string in `own` keeps
+// its English value, so a page never shows a bare key. Exported for tests.
+export function withEnglishFallback(own: Record<string, unknown>): SharedMessages {
   const result: SharedMessages = { ...en };
-  if (lang === DEFAULT_LANG) return result;
-  const mod = await loaders[lang as Exclude<Lang, "en">]();
-  const own = mod.default;
   for (const key of Object.keys(en) as SharedMessageKey[]) {
     const value = own[key];
     if (typeof value === "string" && value.trim() !== "") result[key] = value;
   }
   return result;
+}
+
+// Strings are ICU MessageFormat; they are returned as-is, formatting is up to the caller.
+export async function loadSharedMessages(lang: Lang): Promise<SharedMessages> {
+  if (lang === DEFAULT_LANG) return { ...en };
+  const mod = await loaders[lang as Exclude<Lang, "en">]();
+  return withEnglishFallback(mod.default);
 }

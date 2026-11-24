@@ -22,6 +22,15 @@ RUN apk add --no-cache libc6-compat
 COPY --from=pruner /app/out/json/ .
 RUN pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
+# NEXT_PUBLIC_* are inlined at build time, so they arrive as build arguments.
+# APP_VERSION is the full commit SHA shown in the footer.
+ARG NEXT_PUBLIC_PUBLIC_LAUNCH
+ARG NEXT_PUBLIC_SELLER_INFO_ENABLED
+ARG NEXT_PUBLIC_SELLER_LEGAL_NAME
+ARG NEXT_PUBLIC_SELLER_ADDRESS
+ARG NEXT_PUBLIC_SELLER_EMAIL
+ARG APP_VERSION=unknown
+ENV NEXT_PUBLIC_APP_VERSION=$APP_VERSION
 RUN pnpm turbo run build --filter=@repo/site02-edu-marketplace
 
 FROM base AS runner
