@@ -11,7 +11,7 @@ const nextConfig = {
   output: "standalone",
   // instrumentation.ts checks required env at server start (Next 14 needs the flag).
   experimental: { instrumentationHook: true },
-  transpilePackages: ["@repo/ui", "@repo/i18n", "@repo/lib", "@repo/sections", "@repo/types"],
+  transpilePackages: ["@repo/ui", "@repo/i18n", "@repo/lib", "@repo/sections", "@repo/consent", "@repo/types"],
   // Product images: Supabase Storage public buckets (real catalog) and
   // Unsplash (showcase fallback in lib/placeholders.ts).
   images: {
