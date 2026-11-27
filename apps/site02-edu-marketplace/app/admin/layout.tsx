@@ -11,7 +11,7 @@ export const metadata = baseMetadata;
 // and the storefront is a full page load.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RootDocument lang={DEFAULT_LANG}>
+    <RootDocument lang={DEFAULT_LANG} consent={false}>
       <div className="min-h-[calc(100vh-72px)] bg-[#f4f4f6] text-[#16161a] [color-scheme:light]">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:px-8">
         <aside>

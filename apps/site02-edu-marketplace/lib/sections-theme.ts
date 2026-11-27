@@ -1,3 +1,4 @@
+import type { ConsentClasses } from "@repo/consent";
 import type { ContactPageClasses, FooterClasses, LegalPageClasses } from "@repo/sections";
 
 // Path.courses theme for the shared sections (@repo/sections): the markup is
@@ -44,4 +45,18 @@ export const contactClasses: ContactPageClasses = {
     alert: "rounded-xl border border-red-400/60 bg-red-400/10 p-4 text-sm text-white",
     success: "mt-8 rounded-xl border border-white/10 p-4 text-sm",
   },
+};
+
+// Cookie banner and settings panel (@repo/consent). Accept and reject share
+// one look: `button`.
+export const consentClasses: ConsentClasses = {
+  banner: "border-white/15 bg-surface text-white shadow-[0_-8px_32px_rgba(0,0,0,0.35)]",
+  panel: "border border-white/15 bg-surface text-white",
+  title: "font-heading",
+  text: "text-white/75",
+  link: "text-brand hover:no-underline",
+  button: "rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20",
+  buttonQuiet: "rounded-full text-white/80 transition hover:text-white",
+  category: "border-white/15",
+  status: "text-white",
 };

@@ -29,6 +29,9 @@ importers:
       '@radix-ui/react-tabs':
         specifier: ^1.1.0
         version: 1.1.18(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@repo/consent':
+        specifier: workspace:*
+        version: link:../../packages/consent
       '@repo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -126,6 +129,9 @@ importers:
 
   apps/site02-edu-marketplace:
     dependencies:
+      '@repo/consent':
+        specifier: workspace:*
+        version: link:../../packages/consent
       '@repo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -254,6 +260,37 @@ importers:
       eslint-plugin-jsx-a11y:
         specifier: ^6.10.0
         version: 6.10.2(eslint@9.39.5(jiti@1.21.7))
+
+  packages/consent:
+    dependencies:
+      '@repo/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@repo/sections':
+        specifier: workspace:*
+        version: link:../sections
+      next:
+        specifier: ^14.2.0
+        version: 14.2.35(@playwright/test@1.63.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react:
+        specifier: ^18.3.0
+        version: 18.3.1
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^20.16.10
+        version: 20.19.43
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.31
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(jiti@1.21.7)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
 
   packages/db: {}
 

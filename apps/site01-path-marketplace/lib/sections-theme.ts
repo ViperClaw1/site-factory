@@ -1,4 +1,5 @@
 import { buttonClass } from "@/components/buttons";
+import type { ConsentClasses } from "@repo/consent";
 import type { ContactPageClasses, FooterClasses, LegalPageClasses } from "@repo/sections";
 
 // Path Kids theme for the shared sections (@repo/sections): the markup is
@@ -43,4 +44,18 @@ export const contactClasses: ContactPageClasses = {
     alert: "border-2 border-pink bg-pink-soft p-4 text-sm text-ink",
     success: "mt-8 border-2 border-ink p-4 text-sm",
   },
+};
+
+// Cookie banner and settings panel (@repo/consent). Accept and reject share
+// one look: `button`.
+export const consentClasses: ConsentClasses = {
+  banner: "border-ink bg-white text-ink shadow-[0_-6px_24px_rgba(0,0,0,0.15)] border-t-2",
+  panel: "border-2 border-ink bg-white text-ink",
+  title: "font-display text-ink",
+  text: "text-black/70",
+  link: "hover:text-pink",
+  button: "border-2 border-ink bg-white text-ink transition-colors hover:bg-ink hover:text-white",
+  buttonQuiet: "text-ink transition-colors hover:text-pink",
+  category: "border-black/15",
+  status: "text-ink",
 };
