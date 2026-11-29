@@ -1,0 +1,99 @@
+[33m400c146[m[33m ([m[1;36mHEAD -> [m[1;32msite01/release-readiness[m[33m, [m[1;31morigin/site01/release-readiness[m[33m)[m chore(catalog): stop tracking Playwright test-results
+[33md3f9446[m fix(catalog): sync standard to bb25012, typed category fields, LF in generated categories
+[33maf72e31[m Merge branch 'main' of https://github.com/Path-animation/site-factory into site01/release-readiness
+[33mc1bc0bc[m feat(catalog): @repo/catalog contract layer for site-factory catalog; packages/catalog (ajv@8 by same schema, validate.ts; check result - code rules; CSV <-> JSON; types.ts written manually; standard copy in standand/)
+[33m828aec9[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m chore(site02): remove stray bash.exe.stackdump and test-results/.last-run.json
+[33m7f8d6b4[m[33m ([m[1;33mtag: site01-path-marketplace/v0.1.1[m[33m)[m fix(supabase): keep the client generic open for a runtime schema
+[33m4d51640[m feat(supabase): per-site schema support for the self-hosted instance
+[33m9c18d32[m ci(deploy): pass the release version as APP_VERSION and retry the smoke check
+[33m6bf4f9e[m ci(deploy): give gh a repository context in the guard job
+[33ma06f65e[m[33m ([m[1;33mtag: site01-path-marketplace/v0.1.0[m[33m)[m ci(release,deploy): tag-based release and gated deploy per ADR-009
+[33m5e14345[m docs(adr-009): scope the ADR to site-factory and settle the tag scheme
+[33m884ed43[m Merge pull request #6 from Path-animation/site01/release-readiness
+[33m7fc47b5[m feat(release): failing if launching without env (lib/env.ts), version in health, HEALTHCHECK added in Dockerfile, one Node version
+[33m6b28bb8[m Merge pull request #5 from Path-animation/docs/decisions-0-2
+[33mc1f0b35[m[33m ([m[1;31morigin/docs/decisions-0-2[m[33m, [m[1;32mdocs/decisions-0-2[m[33m)[m docs(adr): record 12.11 decisions on Ireland, Quebec, CDN; tag-only deploy
+[33m938e04d[m docs(adr-009): accept; drop docker save/load fallback; fix approval for free plan
+[33m71b818a[m docs(adr): fix infrastructure facts after PR #4
+[33m4471efb[m Merge pull request #4 from Path-animation/docs/adr-de-selfhosted
+[33m4ce7995[m[33m ([m[1;31morigin/docs/adr-de-selfhosted[m[33m, [m[1;32mdocs/adr-de-selfhosted[m[33m)[m docs: record the decision package of 12.11 in ADRs
+[33me6cae6d[m docs(directus): CMS schema on 12.11.2026 — snapshot, file-relations, CORS (#3)
+[33mffc411f[m docs(directus): схема CMS на 12.11.2026 — снапшот, file-relations, CORS (#3)
+[33mee3ba19[m chore(docs): new adr009-011, adr008 update (decisions, path-ecosystem-rules, path-platform-standards)
+[33m1a34424[m chore(site02 entities): new courses categories, db migration, courses showcase, metadata, updated nheader navbar, new SectionGrid.tsx block, filter sidebar, i18n translations
+[33mc308067[m feat(admin, site01): search input onChange filtering with 200ms debounce
+[33md8f9ccb[m feat(admin, site01): deleting N checked rows, bulk upload check all rows, bulk upload dialog state reset
+[33m73ac18c[m feat(admin, site01): removed step 1 preview, triggering step 2 after uploading, steps UI update as checkpoints
+[33m691c2f1[m Merge branch 'main' of https://github.com/Path-animation/site-factory
+[33m3f5b4d2[m feat(admin): image preview fix + JSON preview as a table row
+[33m2b5dbe9[m feat(admin, site01): bulk upload with JSON instead od CSV, unite format for 7 categories, file preview, nested data, export data into JSON, template downloading
+[33m3a23955[m Merge pull request #2 from ViperClaw1/feat/locale-routes
+[33m351b61c[m[33m ([m[1;31morigin/feat/locale-routes[m[33m, [m[1;32mfeat/locale-routes[m[33m)[m feat(admin, site01): bulk upload with JSON instead od CSV, unite format for 7 categories, file preview, nested data, export data into JSON, template downloading
+[33mcda2e32[m Merge pull request #1 from ViperClaw1/feat/locale-routes
+[33mff5b194[m Merge pull request #1 from Path-animation/feat/locale-routes
+[33mabeb1d9[m fix(CI): CI filter (...[HEAD^1] in ci.yml, site01 build without env, in api-clients.ts both directus url and supabase are built within try)
+[33m8aa4f8a[m feat(locales): lang urls (/en/, /de/) update CI tests
+[33mdbaf4e5[m feat(locales): lang urls (/en/, /de/) for both websites, ISR (pages caching), fonts, CI tests, playwright
+[33m303d098[m fix: ci.yaml, .gitleakignore, edu-marketplace supabase migrations idempotency
+[33m9cc8726[m fix: ci.yaml, gitleaks-action@v2
+[33m55da15d[m[33m ([m[1;32mdocs/adr-008-unified-commerce[m[33m)[m docs: ADR-008 unified commerce DB, auth and analytics
+[33m17af766[m fix: vercel deployment fail, base in sitemap.ts
+[33m672c316[m chore: locales prioritizing change for both sites
+[33mfd9143b[m fix: responsive design issues, burger menu locales switching
+[33mb297657[m feat: closing both websites from search indexing, noindex, nofollow, return empty /sitemap.xml
+[33maf1cde3[m feat: new i18n dictionaries for tr-TR, hi-HI, ru-RU locales + menu flags
+[33md00d433[m chore: fixing technical notes from Georgiy
+[33m82bea1b[m chore: category badge font color #fff
+[33m3cd241a[m fix: lib/admin/schema.ts, lib/server/admin-courses.ts additional check
+[33ma372c27[m fix: admin uploading popup zod filtering for each locale
+[33ma6c8c40[m fix: pnpm-locl.yaml vercel deployment issue
+[33mdb18102[m feat: admin dashboard, toolbar, courses uploading popup, dropzone, supabase migration
+[33medc5ec0[m feat: backfill-course-covers, pregen, thumb, blurhash generating, migrations
+[33m3b35778[m chore: CoursesShowcase dynamic fetch + catalog page + supabase migration
+[33m069990b[m chore: admin dashboard shimmer skeleton cards
+[33m6b9cf9b[m fix: admin, cache state invalidation after deletion
+[33m520c2d5[m chore: admin deleting endpoint
+[33m2a8ce78[m chore: pnpm-lock yaml fix, README update, shared modal component, specs
+[33mf5f683f[m feat: admin interface for catalogs, bulk upload, add product, dashboard
+[33m8ed1f69[m feat: news feed, profile, course details, cart, checkout pages + theme switcher + i18n wrapping
+[33md302fc1[m chore: website favicon
+[33mbe3c004[m chore: turbo.json passing variables to next build
+[33mf6eaabb[m feat: path kids marketplace + educational platform, updated ui, i18n, auth
+[33me2f7685[m feat: unite standart for i18n folder structure
+[33m97b0920[m chore: footer locales flages instead of codes
+[33mb6d749d[m chore: api-contracts, architecture docs update, directus config
+[33m69ec9c6[m chore: new 16 i18n locales + wrapping + translation
+[33m9574302[m chore: new 16 i18n locales + wrapping + translation
+[33m1333c4d[m chore: new fresh sale section, updated header navbar locale switcher
+[33m10384b9[m chore: header+footer updated logo + cards 3-col grid
+[33m1662734[m feat: SEO, GEO, AIO optimization after audit
+[33md7a7168[m feat: SEO, GEO, AIO optimization after audit
+[33mb9b0b91[m chore: auth - google 0auth + reset password
+[33m129b153[m chore: cyrillic new heading font
+[33m6d732ff[m chore: header navbar brand logo adaptation
+[33ma2c7138[m chore: courses page i18n wrap, subscriptions temp dummy page route
+[33m26dbf77[m chore: deployment supabase vps docs for toys+edu marketplaces
+[33mad15b59[m chore: pnpm-lock.yaml - sharp dep
+[33m5b4f931[m chore: auth - forgot password flow
+[33m126b469[m chore: auth, validation, google 0auth, rbac
+[33mdcfb648[m chore: header navbar icons visibility
+[33m11701fc[m chore: profilePage - pregen after uploading
+[33m9d3831f[m feat: cookieOptions, blurhash, product variants
+[33m9d853f6[m feat: updated ui kit, landing, i18n, static catalog, cart, checkout
+[33m7c5ecfb[m chore: auth, validation, rbac, profile
+[33m9835fce[m chore: removed temp_assets
+[33m741cffc[m feat: updated ui kit, components, i18n, pregen+blurhash for image urls
+[33mc23d385[m feat: site02-edu-marketplace - phase E0 — Scaffold
+[33m7dc1de4[m chore: implementation plan v2, track B - edu-site
+[33m3bc5da7[m chore: readme, specs + checkout
+[33m1f4f68d[m chore: resolve ci.yml conflicts
+[33m153dd2d[m chore: added product details, cart, checkout pages + e2e playwright tests for home->product->cart->checkout
+[33m4001ee8[m feat: placeholder product cards, characters, styling guidelines
+[33mfe2844a[m chore: vulnerability checks + dockerfile build config update + docs
+[33m3fc4b86[m Phase 2: catalog ISR pages, components, and homepage
+[33mc020d9c[m PHASE 1 — Supabase schema (SQL migration)
+[33m3b2f544[m Delete .cursor directory
+[33md4d1058[m Merge remote-tracking branch 'origin/main' into main
+[33m08283ca[m Enhance README with project details and setup instructions
+[33m605ac46[m Initial commit
+[33mccc11c3[m PHASE 0 - Monorepo bootstrap
