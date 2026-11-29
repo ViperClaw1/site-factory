@@ -292,6 +292,8 @@ importers:
         specifier: ^5.6.3
         version: 5.9.3
 
+  packages/db: {}
+
   packages/i18n:
     dependencies:
       next:
