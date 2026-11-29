@@ -11,7 +11,7 @@ const nextConfig = {
   output: "standalone",
   // instrumentation.ts checks required env at server start (Next 14 needs the flag).
   experimental: { instrumentationHook: true },
-  transpilePackages: ["@repo/ui", "@repo/i18n", "@repo/lib", "@repo/types"],
+  transpilePackages: ["@repo/ui", "@repo/i18n", "@repo/lib", "@repo/sections", "@repo/consent", "@repo/types"],
   // Product images: Supabase Storage public buckets (real catalog) and
   // Unsplash (showcase fallback in lib/placeholders.ts).
   images: {
@@ -36,6 +36,15 @@ const nextConfig = {
         source: "/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+    ];
+  },
+  // Legal pages moved to the scheme shared by every site: /{locale}/legal/{slug}.
+  async redirects() {
+    return [
+      { source: "/privacy", destination: "/legal/privacy", permanent: true },
+      { source: "/terms", destination: "/legal/terms", permanent: true },
+      { source: "/:locale([a-z]{2})/privacy", destination: "/:locale/legal/privacy", permanent: true },
+      { source: "/:locale([a-z]{2})/terms", destination: "/:locale/legal/terms", permanent: true },
     ];
   },
   async rewrites() {
